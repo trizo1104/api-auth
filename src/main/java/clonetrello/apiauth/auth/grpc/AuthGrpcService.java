@@ -3,27 +3,7 @@ package clonetrello.apiauth.auth.grpc;
 import clonetrello.apiauth.auth.usecase.AuthManagementUseCase;
 import clonetrello.apiauth.auth.usecase.LoginUseCase;
 import clonetrello.apiauth.system.exception.GrpcExceptionHandler;
-import com.trizo1104.auth.proto.AssignRoleToUserRequest;
-import com.trizo1104.auth.proto.AssignRoleToUserResponse;
-import com.trizo1104.auth.proto.AuthServiceGrpc;
-import com.trizo1104.auth.proto.CreateUserRequest;
-import com.trizo1104.auth.proto.DeleteUserRequest;
-import com.trizo1104.auth.proto.DeleteUserResponse;
-import com.trizo1104.auth.proto.GetUserByIdRequest;
-import com.trizo1104.auth.proto.GetUserPermissionsRequest;
-import com.trizo1104.auth.proto.GetUserPermissionsResponse;
-import com.trizo1104.auth.proto.ListRolesRequest;
-import com.trizo1104.auth.proto.ListRolesResponse;
-import com.trizo1104.auth.proto.ListUsersRequest;
-import com.trizo1104.auth.proto.ListUsersResponse;
-import com.trizo1104.auth.proto.LoginRequest;
-import com.trizo1104.auth.proto.LoginResponse;
-import com.trizo1104.auth.proto.MeRequest;
-import com.trizo1104.auth.proto.MeResponse;
-import com.trizo1104.auth.proto.RemoveRoleFromUserRequest;
-import com.trizo1104.auth.proto.RemoveRoleFromUserResponse;
-import com.trizo1104.auth.proto.UpdateUserRequest;
-import com.trizo1104.auth.proto.UserResponse;
+import com.trizo1104.auth.proto.*;
 import io.grpc.stub.StreamObserver;
 import org.springframework.grpc.server.service.GrpcService;
 
@@ -41,10 +21,7 @@ public class AuthGrpcService extends AuthServiceGrpc.AuthServiceImplBase {
     @Override
     public void login(LoginRequest request, StreamObserver<LoginResponse> responseObserver) {
         try {
-            LoginResponse response = loginUseCase.login(
-                    request.getEmail(),
-                    request.getPassword()
-            );
+            LoginResponse response = loginUseCase.login(request.getEmail(), request.getPassword());
 
             responseObserver.onNext(response);
             responseObserver.onCompleted();
@@ -87,6 +64,12 @@ public class AuthGrpcService extends AuthServiceGrpc.AuthServiceImplBase {
     @Override
     public void listRoles(ListRolesRequest request, StreamObserver<ListRolesResponse> responseObserver) {
         handle(responseObserver, authManagementUseCase::listRoles);
+    }
+
+    @Override
+    public void listPermissions(ListPermissionsRequest request, StreamObserver<ListPermissionsResponse> responseObserver) {
+        responseObserver.onNext(authManagementUseCase.listPermissions());
+        responseObserver.onCompleted();
     }
 
     @Override

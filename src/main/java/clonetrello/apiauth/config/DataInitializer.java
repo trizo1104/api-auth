@@ -165,7 +165,6 @@ public class DataInitializer implements CommandLineRunner {
         UserEntity admin = new UserEntity();
         admin.setUsername("admin");
         admin.setEmail("admin@gmail.com");
-        admin.setFullName("Administrator");
         admin.setPasswordHash(passwordEncoder.encode("123456"));
         admin.setPhone("0123456789");
         admin.setStatus("ACTIVE");

@@ -3,25 +3,14 @@ package clonetrello.apiauth.auth.usecase;
 import clonetrello.apiauth.auth.entity.PermissionEntity;
 import clonetrello.apiauth.auth.entity.RoleEntity;
 import clonetrello.apiauth.auth.entity.UserEntity;
+import clonetrello.apiauth.auth.repository.PermissionRepository;
 import clonetrello.apiauth.auth.repository.RoleRepository;
 import clonetrello.apiauth.auth.repository.UserRepository;
 import clonetrello.apiauth.auth.service.AuthProtoMapper;
 import clonetrello.apiauth.auth.service.JwtService;
 import clonetrello.apiauth.system.exception.DuplicateResourceException;
 import clonetrello.apiauth.system.exception.ResourceNotFoundException;
-import com.trizo1104.auth.proto.AssignRoleToUserRequest;
-import com.trizo1104.auth.proto.AssignRoleToUserResponse;
-import com.trizo1104.auth.proto.CreateUserRequest;
-import com.trizo1104.auth.proto.DeleteUserResponse;
-import com.trizo1104.auth.proto.GetUserPermissionsResponse;
-import com.trizo1104.auth.proto.ListRolesResponse;
-import com.trizo1104.auth.proto.ListUsersRequest;
-import com.trizo1104.auth.proto.ListUsersResponse;
-import com.trizo1104.auth.proto.MeResponse;
-import com.trizo1104.auth.proto.RemoveRoleFromUserRequest;
-import com.trizo1104.auth.proto.RemoveRoleFromUserResponse;
-import com.trizo1104.auth.proto.UpdateUserRequest;
-import com.trizo1104.auth.proto.UserResponse;
+import com.trizo1104.auth.proto.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -41,19 +30,15 @@ public class AuthManagementUseCase {
     private final PasswordEncoder passwordEncoder;
     private final AuthProtoMapper mapper;
     private final JwtService jwtService;
+    private final PermissionRepository permissionRepository;
 
-    public AuthManagementUseCase(
-            UserRepository userRepository,
-            RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder,
-            AuthProtoMapper mapper,
-            JwtService jwtService
-    ) {
+    public AuthManagementUseCase(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder, AuthProtoMapper mapper, JwtService jwtService, PermissionRepository permissionRepository) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
         this.mapper = mapper;
         this.jwtService = jwtService;
+        this.permissionRepository = permissionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -84,7 +69,6 @@ public class AuthManagementUseCase {
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        user.setFullName(request.getFullName());
         user.setPhone(request.getPhone());
         user.setStatus("ACTIVE");
 
@@ -111,7 +95,6 @@ public class AuthManagementUseCase {
             user.setEmail(request.getEmail());
         }
 
-        user.setFullName(request.getFullName());
         user.setPhone(request.getPhone());
         user.setStatus(mapper.toEntityStatus(request.getStatus()));
         user.setUpdatedAt(LocalDateTime.now());
@@ -165,6 +148,19 @@ public class AuthManagementUseCase {
         return builder.build();
     }
 
+    @Transactional(readOnly = true)
+    public ListPermissionsResponse listPermissions() {
+        ListPermissionsResponse.Builder builder =
+                ListPermissionsResponse.newBuilder();
+
+        permissionRepository.findAll().stream()
+                .sorted(Comparator.comparing(PermissionEntity::getCode))
+                .map(mapper::toPermission)
+                .forEach(builder::addPermissions);
+
+        return builder.build();
+    }
+
     @Transactional
     public AssignRoleToUserResponse assignRoleToUser(AssignRoleToUserRequest request) {
         UserEntity user = findUser(request.getUserId());
@@ -200,19 +196,14 @@ public class AuthManagementUseCase {
 
         user.getRoles().stream()
                 .flatMap(role -> role.getPermissions().stream())
-                .collect(java.util.stream.Collectors.toMap(
-                        PermissionEntity::getCode,
-                        permission -> permission,
-                        (left, right) -> left
-                ))
-                .values()
-                .stream()
-                .sorted(Comparator.comparing(PermissionEntity::getCode))
-                .map(mapper::toPermission)
+                .map(PermissionEntity::getCode)
+                .distinct()
+                .sorted()
                 .forEach(builder::addPermissions);
 
         return builder.build();
     }
+
 
     private UserEntity findUser(String id) {
         return userRepository.findById(parseUuid(id, "User id is invalid"))
