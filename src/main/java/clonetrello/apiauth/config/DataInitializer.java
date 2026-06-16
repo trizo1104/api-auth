@@ -50,6 +50,20 @@ public class DataInitializer implements CommandLineRunner {
                 "Permission to create users"
         );
 
+        PermissionEntity userUpdate = createPermissionIfNotExists(
+                "USER_UPDATE",
+                "Update users",
+                "USER",
+                "Permission to update users"
+        );
+
+        PermissionEntity userDelete = createPermissionIfNotExists(
+                "USER_DELETE",
+                "Delete users",
+                "USER",
+                "Permission to delete users"
+        );
+
         PermissionEntity roleRead = createPermissionIfNotExists(
                 "ROLE_READ",
                 "Read roles",
@@ -64,11 +78,42 @@ public class DataInitializer implements CommandLineRunner {
                 "Permission to create roles"
         );
 
+        PermissionEntity roleAssign = createPermissionIfNotExists(
+                "ROLE_ASSIGN",
+                "Assign roles",
+                "ROLE",
+                "Permission to assign roles to users"
+        );
+
+        PermissionEntity roleRemove = createPermissionIfNotExists(
+                "ROLE_REMOVE",
+                "Remove roles",
+                "ROLE",
+                "Permission to remove roles from users"
+        );
+
+        PermissionEntity permissionRead = createPermissionIfNotExists(
+                "PERMISSION_READ",
+                "Read permissions",
+                "PERMISSION",
+                "Permission to view user permissions"
+        );
+
         RoleEntity adminRole = createRoleIfNotExists(
                 "ADMIN",
                 "Administrator",
                 "System administrator",
-                Set.of(userRead, userCreate, roleRead, roleCreate)
+                Set.of(
+                        userRead,
+                        userCreate,
+                        userUpdate,
+                        userDelete,
+                        roleRead,
+                        roleCreate,
+                        roleAssign,
+                        roleRemove,
+                        permissionRead
+                )
         );
 
         createAdminUserIfNotExists(adminRole);
@@ -120,6 +165,7 @@ public class DataInitializer implements CommandLineRunner {
         UserEntity admin = new UserEntity();
         admin.setUsername("admin");
         admin.setEmail("admin@gmail.com");
+        admin.setFullName("Administrator");
         admin.setPasswordHash(passwordEncoder.encode("123456"));
         admin.setPhone("0123456789");
         admin.setStatus("ACTIVE");
